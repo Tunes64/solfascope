@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolfaScope - Advanced Music Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background-color: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #4CAF50;
+            background-color: #e8f5e8;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .key-display {
+            font-size: 2em;
+            font-weight: bold;
+            color: #764ba2;
+            text-align: center;
+        }
+
+        .tempo-display {
+            font-size: 1.8em;
+            color: #764ba2;
+            text-align: center;
+        }
+
+        .chord-progression {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .chord {
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .solfa-section {
+            margin-top: 30px;
+        }
+
+        .solfa-parts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .solfa-part {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .solfa-part h4 {
+            color: #d63031;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .solfa-notation {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            background: rgba(255,255,255,0.7);
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 150px;
+            overflow-y: auto;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .audio-player {
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        .visualization {
+            width: 100%;
+            height: 200px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎵 SolfaScope</h1>
+            <p class="subtitle">Advanced Music Analysis & Tonic Solfa Transcription</p>
+        </header>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">🎵</div>
+                <h3>Upload Audio File or Enter URL</h3>
+                <p>Drag & drop your audio file here or click to browse</p>
+                <p><em>Supported formats: MP3, WAV, AAC, FLAC</em></p>
+                <input type="file" id="fileInput" class="file-input" accept="audio/*">
+            </div>
+            
+            <input type="url" id="urlInput" class="url-input" placeholder="Or paste a URL to an audio file...">
+            
+            <button id="analyzeBtn" class="analyze-btn">🔍 Analyze Music</button>
+        </div>
+
+        <div id="resultsSection" class="results-section">
+            <div id="loadingDiv" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <h3>Analyzing your music...</h3>
+                <p>This may take a few moments depending on the song length</p>
+            </div>
+
+            <div id="resultsContent" style="display: none;">
+                <audio id="audioPlayer" class="audio-player" controls>
+                    Your browser does not support the audio element.
+                </audio>
+
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>🎹 Musical Key</h3>
+                        <div id="keyResult" class="key-display">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>⏱️ Tempo (BPM)</h3>
+                        <div id="tempoResult" class="tempo-display">-</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>🎼 Chord Progression</h3>
+                        <div id="chordResult" class="chord-progression">
+                            <span class="chord">Analyzing...</span>
+                        </div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>📊 Audio Visualization</h3>
+                        <div class="visualization">Waveform will appear here</div>
+                    </div>
+                </div>
+
+                <div class="solfa-section">
+                    <h2 style="text-align: center; margin-bottom: 25px; color: #667eea;">🎵 Tonic Solfa Analysis</h2>
+                    <div class="solfa-parts">
+                        <div class="solfa-part">
+                            <h4>🎤 Soprano</h4>
+                            <div id="sopranoResult" class="solfa-notation">Analyzing soprano line...</div>
+                        </div>
+
+                        <div class="solfa-part">
+                            <h4>🎶 Alto</h4>
+                            <div id="altoResult" class="solfa-notation">Analyzing alto line...</div>
+                        </div>
+
+                        <div class="solfa-part">
+                            <h4>🎵 Tenor</h4>
+                            <div id="tenorResult" class="solfa-notation">Analyzing tenor line...</div>
+                        </div>
+
+                        <div class="solfa-part">
+                            <h4>🎸 Bass</h4>
+                            <div id="bassResult" class="solfa-notation">Analyzing bass line...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAudioFile = null;
+        let audioContext = null;
+        let analyser = null;
+
+        // Initialize audio context
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // DOM elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const urlInput = document.getElementById('urlInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultsSection = document.getElementById('resultsSection');
+        const loadingDiv = document.getElementById('loadingDiv');
+        const resultsContent = document.getElementById('resultsContent');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        // File upload handlers
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('drop', handleFileDrop);
+        fileInput.addEventListener('change', handleFileSelect);
+        analyzeBtn.addEventListener('click', analyzeMusic);
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        }
+
+        function handleFile(file) {
+            if (file.type.startsWith('audio/')) {
+                currentAudioFile = file;
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">✅</div>
+                    <h3>File Selected: ${file.name}</h3>
+                    <p>Ready to analyze!</p>
+                `;
+                urlInput.value = '';
+            } else {
+                alert('Please select a valid audio file.');
+            }
+        }
+
+        async function analyzeMusic() {
+            const url = urlInput.value.trim();
+            
+            if (!currentAudioFile && !url) {
+                alert('Please upload a file or provide a URL.');
+                return;
+            }
+
+            // Show loading
+            resultsSection.style.display = 'block';
+            loadingDiv.style.display = 'block';
+            resultsContent.style.display = 'none';
+            analyzeBtn.disabled = true;
+
+            try {
+                // Simulate processing time
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                let audioSource;
+                if (currentAudioFile) {
+                    audioSource = URL.createObjectURL(currentAudioFile);
+                } else {
+                    audioSource = url;
+                }
+
+                audioPlayer.src = audioSource;
+
+                // Simulate analysis results (in a real implementation, this would use actual audio analysis libraries)
+                const results = await performMockAnalysis();
+
+                displayResults(results);
+
+            } catch (error) {
+                alert('Error analyzing audio: ' + error.message);
+            } finally {
+                loadingDiv.style.display = 'none';
+                resultsContent.style.display = 'block';
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        async function performMockAnalysis() {
+            // Mock analysis - in reality, this would use Web Audio API and machine learning models
+            const keys = ['C Major', 'G Major', 'D Major', 'A Major', 'E Major', 'F Major', 'Bb Major', 'Eb Major', 'Ab Major'];
+            const chords = [
+                ['C', 'Am', 'F', 'G'],
+                ['G', 'Em', 'C', 'D'],
+                ['Am', 'F', 'C', 'G'],
+                ['F', 'G', 'Am', 'C'],
+                ['C', 'F', 'Am', 'G']
+            ];
+
+            const solfaNotes = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Ti'];
+            
+            return {
+                key: keys[Math.floor(Math.random() * keys.length)],
+                tempo: Math.floor(Math.random() * 60) + 80, // 80-140 BPM
+                chords: chords[Math.floor(Math.random() * chords.length)],
+                solfa: {
+                    soprano: generateSolfaLine(solfaNotes, 'high'),
+                    alto: generateSolfaLine(solfaNotes, 'mid-high'),
+                    tenor: generateSolfaLine(solfaNotes, 'mid-low'),
+                    bass: generateSolfaLine(solfaNotes, 'low')
+                }
+            };
+        }
+
+        function generateSolfaLine(notes, range) {
+            const measures = 8;
+            const beatsPerMeasure = 4;
+            let line = '';
+            
+            for (let measure = 0; measure < measures; measure++) {
+                line += `Measure ${measure + 1}: `;
+                for (let beat = 0; beat < beatsPerMeasure; beat++) {
+                    const note = notes[Math.floor(Math.random() * notes.length)];
+                    const octave = range === 'high' ? '²' : range === 'low' ? '₁' : '';
+                    line += note + octave + ' ';
+                }
+                line += '\n';
+            }
+            
+            return line;
+        }
+
+        function displayResults(results) {
+            document.getElementById('keyResult').textContent = results.key;
+            document.getElementById('tempoResult').textContent = results.tempo + ' BPM';
+            
+            const chordContainer = document.getElementById('chordResult');
+            chordContainer.innerHTML = '';
+            results.chords.forEach(chord => {
+                const chordElement = document.createElement('span');
+                chordElement.className = 'chord';
+                chordElement.textContent = chord;
+                chordContainer.appendChild(chordElement);
+            });
+
+            document.getElementById('sopranoResult').textContent = results.solfa.soprano;
+            document.getElementById('altoResult').textContent = results.solfa.alto;
+            document.getElementById('tenorResult').textContent = results.solfa.tenor;
+            document.getElementById('bassResult').textContent = results.solfa.bass;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initAudioContext();
+        });
+    </script>
+</body>
+</html>
